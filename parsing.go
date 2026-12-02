@@ -204,37 +204,33 @@ func parseURL(url string, parseConf parsing) (parsedText string) {
 func parseKeyword(message, botName string, channelKeywords []keyword, parseConf parsing) (response, reaction []string) {
 	Log.Debugf("Parsing inbound chat for %s", botName)
 
-	message = strings.ToLower(message)
+	lowerMessage := strings.ToLower(message)
 
 	//exact match search
 	Log.Debug("Testing matches")
 	for _, keyWord := range channelKeywords {
-		if message == keyWord.Keyword && keyWord.Exact { // if the match was an exact match
-			Log.Debugf("Response is %v", keyWord.Response)
-			Log.Debugf("Reaction is %v", keyWord.Reaction)
+		if keyWord.Exact { // if the match was an exact match
+			if message == keyWord.Keyword {
+				Log.Debugf("Exact Case-Sensitive Response is %v", keyWord.Response)
+				Log.Debugf("Exact Case-Sensitive Reaction is %v", keyWord.Reaction)
+				return keyWord.Response, keyWord.Reaction
+			} else if !keyWord.CaseSensitive && lowerMessage == strings.ToLower(keyWord.Keyword) {
+				Log.Debugf("Exact Response is %v", keyWord.Response)
+				Log.Debugf("Exact Reaction is %v", keyWord.Reaction)
+				return keyWord.Response, keyWord.Reaction
+			}
+		} else if strings.Contains(lowerMessage, strings.ToLower(keyWord.Keyword)) { // if the match was just a match
+			if !keyWord.CaseSensitive {
+				Log.Debugf("Response is %v", keyWord.Response)
+				Log.Debugf("Reaction is %v", keyWord.Reaction)
+				return keyWord.Response, keyWord.Reaction
+			} else if strings.Contains(message, keyWord.Keyword) {
+				Log.Debugf("Response Case-Sensitive is %v", keyWord.Response)
+				Log.Debugf("Reaction Case-Sensitive is %v", keyWord.Reaction)
+				return keyWord.Response, keyWord.Reaction
+			}
+
 			return keyWord.Response, keyWord.Reaction
-		} else if strings.Contains(message, keyWord.Keyword) && !keyWord.Exact { // if the match was just a match
-			Log.Debugf("Response is %v", keyWord.Response)
-			Log.Debugf("Reaction is %v", keyWord.Reaction)
-			return keyWord.Response, keyWord.Reaction
-		}
-	}
-
-	lastIndex := -1
-
-	//Match on errors
-	Log.Debug("Testing matches")
-
-	for _, keyWord := range channelKeywords {
-		if strings.Contains(message, keyWord.Keyword) {
-			Log.Debugf("match is %s", keyWord.Keyword)
-		}
-
-		index := strings.LastIndex(message, keyWord.Keyword)
-		if index > lastIndex && !keyWord.Exact {
-			lastIndex = index
-			response = keyWord.Response
-			reaction = keyWord.Reaction
 		}
 	}
 

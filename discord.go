@@ -119,7 +119,7 @@ func discordMessageHandler(botSession *session.Session, messageEvent *gateway.Me
 		Log.Debugf("no filtered terms found")
 	} else {
 		for _, filter := range getFilter("discord", botName, guildID) {
-			if strings.Contains(messageEvent.Content, filter.Term) {
+			if strings.Contains(strings.ToLower(messageEvent.Content), strings.ToLower(filter.Term)) {
 				Log.Infof("message was removed for containing %s", filter.Term)
 				if err := deleteDiscordMessages(botSession, channel, []discord.MessageID{0: messageEvent.ID}, ""); err != nil {
 					Log.Error(err)
