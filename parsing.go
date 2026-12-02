@@ -2,6 +2,7 @@ package main
 
 import (
 	"image"
+	_ "image/gif"
 	_ "image/jpeg"
 	_ "image/png"
 	"io"
@@ -10,6 +11,8 @@ import (
 	"path"
 	"regexp"
 	"strings"
+
+	_ "golang.org/x/image/webp"
 
 	"github.com/h2non/filetype"
 	"github.com/otiai10/gosseract/v2"
@@ -201,41 +204,55 @@ func parseURL(url string, parseConf parsing) (parsedText string) {
 func parseKeyword(message, botName string, channelKeywords []keyword, parseConf parsing) (response, reaction []string) {
 	Log.Debugf("Parsing inbound chat for %s", botName)
 
-	message = strings.ToLower(message)
+	lowerMessage := strings.ToLower(message)
+	lastIndex := -1
 
 	//exact match search
 	Log.Debug("Testing matches")
 	for _, keyWord := range channelKeywords {
-		if message == keyWord.Keyword && keyWord.Exact { // if the match was an exact match
-			Log.Debugf("Response is %v", keyWord.Response)
-			Log.Debugf("Reaction is %v", keyWord.Reaction)
-			return keyWord.Response, keyWord.Reaction
-		} else if strings.Contains(message, keyWord.Keyword) && !keyWord.Exact { // if the match was just a match
-			Log.Debugf("Response is %v", keyWord.Response)
-			Log.Debugf("Reaction is %v", keyWord.Reaction)
-			return keyWord.Response, keyWord.Reaction
-		}
-	}
-
-	lastIndex := -1
-
-	//Match on errors
-	Log.Debug("Testing matches")
-
-	for _, keyWord := range channelKeywords {
-		if strings.Contains(message, keyWord.Keyword) {
-			Log.Debugf("match is %s", keyWord.Keyword)
+		if keyWord.Keyword == "" {
+			continue
 		}
 
-		index := strings.LastIndex(message, keyWord.Keyword)
-		if index > lastIndex && !keyWord.Exact {
+		lowerKeyword := strings.ToLower(keyWord.Keyword)
+
+		if keyWord.Exact { // if the match was an exact match
+			if message == keyWord.Keyword {
+				Log.Debugf("Exact Case-Sensitive Response is %v", keyWord.Response)
+				Log.Debugf("Exact Case-Sensitive Reaction is %v", keyWord.Reaction)
+				return keyWord.Response, keyWord.Reaction
+			} else if !keyWord.CaseSensitive && lowerMessage == lowerKeyword {
+				Log.Debugf("Exact Response is %v", keyWord.Response)
+				Log.Debugf("Exact Reaction is %v", keyWord.Reaction)
+				return keyWord.Response, keyWord.Reaction
+			}
+			continue
+		}
+
+		index := -1
+
+		if keyWord.CaseSensitive {
+			if strings.Contains(message, keyWord.Keyword) {
+				index = strings.LastIndex(message, keyWord.Keyword)
+				Log.Debugf("Response Case-Sensitive is %v", keyWord.Response)
+				Log.Debugf("Reaction Case-Sensitive is %v", keyWord.Reaction)
+			}
+		} else {
+			if strings.Contains(lowerMessage, lowerKeyword) {
+				index = strings.LastIndex(lowerMessage, lowerKeyword)
+				Log.Debugf("Response is %v", keyWord.Response)
+				Log.Debugf("Reaction is %v", keyWord.Reaction)
+			}
+		}
+
+		if index != -1 && index > lastIndex {
 			lastIndex = index
 			response = keyWord.Response
 			reaction = keyWord.Reaction
 		}
 	}
 
-	return
+	return response, reaction
 }
 
 // returns response and reaction for patterns

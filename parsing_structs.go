@@ -16,10 +16,11 @@ type command struct {
 }
 
 type keyword struct {
-	Keyword  string   `json:"keyword,omitempty"`
-	Reaction []string `json:"reaction,omitempty"`
-	Response []string `json:"response,omitempty"`
-	Exact    bool     `json:"exact,omitempty"`
+	Keyword       string   `json:"keyword,omitempty"`
+	Reaction      []string `json:"reaction,omitempty"`
+	Response      []string `json:"response,omitempty"`
+	Exact         bool     `json:"exact,omitempty"`
+	CaseSensitive bool     `json:"case_sensitive,omitempty"`
 }
 
 type pattern struct {
