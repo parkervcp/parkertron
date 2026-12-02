@@ -205,36 +205,54 @@ func parseKeyword(message, botName string, channelKeywords []keyword, parseConf 
 	Log.Debugf("Parsing inbound chat for %s", botName)
 
 	lowerMessage := strings.ToLower(message)
+	lastIndex := -1
 
 	//exact match search
 	Log.Debug("Testing matches")
 	for _, keyWord := range channelKeywords {
+		if keyWord.Keyword == "" {
+			continue
+		}
+
+		lowerKeyword := strings.ToLower(keyWord.Keyword)
+
 		if keyWord.Exact { // if the match was an exact match
 			if message == keyWord.Keyword {
 				Log.Debugf("Exact Case-Sensitive Response is %v", keyWord.Response)
 				Log.Debugf("Exact Case-Sensitive Reaction is %v", keyWord.Reaction)
 				return keyWord.Response, keyWord.Reaction
-			} else if !keyWord.CaseSensitive && lowerMessage == strings.ToLower(keyWord.Keyword) {
+			} else if !keyWord.CaseSensitive && lowerMessage == lowerKeyword {
 				Log.Debugf("Exact Response is %v", keyWord.Response)
 				Log.Debugf("Exact Reaction is %v", keyWord.Reaction)
 				return keyWord.Response, keyWord.Reaction
 			}
-		} else if strings.Contains(lowerMessage, strings.ToLower(keyWord.Keyword)) { // if the match was just a match
-			if !keyWord.CaseSensitive {
-				Log.Debugf("Response is %v", keyWord.Response)
-				Log.Debugf("Reaction is %v", keyWord.Reaction)
-				return keyWord.Response, keyWord.Reaction
-			} else if strings.Contains(message, keyWord.Keyword) {
+			continue
+		}
+
+		index := -1
+
+		if keyWord.CaseSensitive {
+			if strings.Contains(message, keyWord.Keyword) {
+				index = strings.LastIndex(message, keyWord.Keyword)
 				Log.Debugf("Response Case-Sensitive is %v", keyWord.Response)
 				Log.Debugf("Reaction Case-Sensitive is %v", keyWord.Reaction)
-				return keyWord.Response, keyWord.Reaction
 			}
+		} else {
+			if strings.Contains(lowerMessage, lowerKeyword) {
+				index = strings.LastIndex(lowerMessage, lowerKeyword)
+				Log.Debugf("Response is %v", keyWord.Response)
+				Log.Debugf("Reaction is %v", keyWord.Reaction)
+			}
+		}
 
-			return keyWord.Response, keyWord.Reaction
+		if index != -1 && index > lastIndex {
+			lastIndex = index
+			response = keyWord.Response
+			reaction = keyWord.Reaction
 		}
 	}
 
-	return
+	return response, reaction
 }
 
 // returns response and reaction for patterns
