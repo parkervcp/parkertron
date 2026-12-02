@@ -2,6 +2,7 @@ package main
 
 import (
 	"image"
+	_ "image/gif"
 	_ "image/jpeg"
 	_ "image/png"
 	"io"
@@ -10,6 +11,8 @@ import (
 	"path"
 	"regexp"
 	"strings"
+
+	_ "golang.org/x/image/webp"
 
 	"github.com/h2non/filetype"
 	"github.com/otiai10/gosseract/v2"
